@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <title>Astra · Personal Assistant</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#question">Skip to question</a>
+
+  <header class="masthead">
+    <div class="header-inner">
+      <div class="identity">
+        <span class="wordmark" aria-hidden="true"></span>
+        <span class="brand">Astra</span>
+      </div>
+      <div class="utilities">
+        <span class="mode-mark" id="mode-mark" data-mode="connecting">Connecting</span>
+        <button class="header-button" id="show-history" type="button" disabled>History</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <p id="connection-status" class="connection" role="status">Connecting to Astra on this device…</p>
+    <noscript><p class="connection">JavaScript is required to review and run a job.</p></noscript>
+
+    <div id="workspace-grid" class="workspace-grid" hidden>
+      <section class="conversation" aria-label="Conversation">
+        <section class="composer" aria-labelledby="compose-heading">
+          <div class="section-intro">
+            <h1 id="compose-heading">Ask Astra</h1>
+            <p id="mode-description">Read one public source and review the answer with its evidence.</p>
+          </div>
+
+          <form id="job-form">
+            <div class="question-field">
+              <label for="question">Your question</label>
+              <textarea id="question" name="question" placeholder="What changed about free-threaded Python in 3.14?" rows="3" maxlength="1200" required aria-describedby="transcript-status dictation-help"></textarea>
+              <div class="compose-notes">
+                <span id="transcript-status" role="status">Awaiting a question</span>
+                <span class="hotkey">Ctrl/⌘ + Enter to run</span>
+              </div>
+              <p class="field-note" id="dictation-help">Use your Android keyboard’s dictation if available. Offline support is device-dependent and unverified.</p>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="source">Public source</label>
+                <select id="source" name="source"></select>
+              </div>
+              <div class="field">
+                <label for="model">Model</label>
+                <select id="model" name="model"></select>
+              </div>
+            </div>
+
+            <div class="field custom-field" id="custom-field" hidden>
+              <label for="custom-url">Approved HTTPS URL</label>
+              <div class="url-row">
+                <input type="url" id="custom-url" name="source_url" placeholder="https://docs.python.org/3/…" maxlength="512" inputmode="url" autocomplete="off" spellcheck="false" disabled>
+                <button id="check-url" type="button" class="button secondary" disabled>Check URL</button>
+              </div>
+              <p class="field-note">The reader checks the host and path against its official Python allowlist.</p>
+            </div>
+
+            <div class="confirmation">
+              <label class="check-line" for="source-confirm">
+                <input id="source-confirm" type="checkbox" required>
+                <span>Confirm this source <span id="source-preview" class="source-preview"></span></span>
+              </label>
+              <label class="check-line live-consent" id="live-consent-field" for="live-consent" hidden>
+                <input id="live-consent" type="checkbox" disabled>
+                <span>Allow this reviewed question and the public excerpt to be sent to NVIDIA for this job.</span>
+              </label>
+            </div>
+
+            <p id="form-error" class="error-message" role="alert" hidden></p>
+            <div class="form-actions">
+              <button id="run-job" class="button primary" type="submit">Run request</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel answer" aria-labelledby="answer-heading">
+          <div class="panel-heading">
+            <h2 id="answer-heading" tabindex="-1">Answer</h2>
+            <span class="detail" id="answer-mode"></span>
+          </div>
+          <p class="answer-question" id="answer-question" hidden></p>
+          <div id="answer-text" class="answer-text" dir="auto" aria-live="polite">Your answer will appear here after a request runs.</div>
+
+          <div class="voice" id="voice-panel" hidden>
+            <div class="voice-actions">
+              <button type="button" id="listen-button" class="button secondary" disabled>
+                <span aria-hidden="true">▷</span> Read aloud
+              </button>
+              <button type="button" id="stop-speaking" class="button secondary" disabled>Stop</button>
+              <button type="button" id="copy-answer" class="button text-button">Copy answer</button>
+            </div>
+            <div class="voice-state">
+              <span id="voice-status" role="status">Checking for a device voice…</span>
+              <span id="copy-status" role="status"></span>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <aside class="inspector" aria-label="Request details">
+        <section class="panel activity" aria-labelledby="activity-heading">
+          <div class="panel-heading">
+            <h2 id="activity-heading">Task activity</h2>
+            <span id="job-state" class="state-mark" data-state="empty" aria-live="polite">No request</span>
+          </div>
+          <p id="activity-empty" class="empty-text">Run a request to follow its progress here.</p>
+          <div id="activity-detail" hidden>
+            <ol id="job-steps" class="job-steps" aria-label="Job progress">
+              <li data-step="queued">Queued</li>
+              <li data-step="fetching">Read source</li>
+              <li data-step="answering">Prepare answer</li>
+              <li data-step="complete">Complete</li>
+            </ol>
+            <dl class="metadata">
+              <dt>Model</dt><dd id="job-model"></dd>
+              <dt>Elapsed</dt><dd id="job-elapsed"></dd>
+              <dt id="model-elapsed-label" hidden>Model latency</dt><dd id="model-elapsed" hidden></dd>
+              <dt>Last updated</dt><dd id="job-updated"></dd>
+              <dt id="job-retry-label" hidden>Retry of</dt><dd id="job-retry-of" hidden></dd>
+            </dl>
+            <p id="job-error" class="error-message" role="alert" hidden></p>
+            <div class="activity-actions">
+              <button type="button" id="cancel-job" class="button secondary" hidden>Cancel request</button>
+              <button type="button" id="retry-job" class="button secondary" hidden>Retry request</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="evidence-panel" class="panel evidence" aria-labelledby="evidence-heading" tabindex="-1">
+          <div class="panel-heading">
+            <h2 id="evidence-heading">Source evidence</h2>
+            <span id="evidence-id" class="source-id" hidden></span>
+          </div>
+          <p id="evidence-empty" class="empty-text">The excerpt from your selected source will appear here.</p>
+          <p id="approved-url" class="approved-url" hidden></p>
+          <div id="evidence-detail" hidden>
+            <h3 id="evidence-title" dir="auto"></h3>
+            <dl class="metadata evidence-meta">
+              <dt>URL</dt><dd id="evidence-url"></dd>
+              <dt>Fetch</dt><dd id="evidence-status"></dd>
+              <dt>Captured</dt><dd id="evidence-captured"></dd>
+            </dl>
+            <blockquote id="evidence-excerpt" dir="auto"></blockquote>
+            <a id="open-source" class="button text-button source-link" target="_blank" rel="noopener noreferrer" hidden>Open public page</a>
+          </div>
+        </section>
+
+        <section class="panel history" id="local-history" aria-labelledby="history-heading" hidden>
+          <div class="panel-heading">
+            <h2 id="history-heading" tabindex="-1">Local history</h2>
+            <button type="button" class="button text-button" id="close-history">Close</button>
+          </div>
+          <p id="history-empty" class="empty-text">No requests are saved.</p>
+          <ul id="history-list" class="history-list"></ul>
+          <button type="button" class="button text-button" id="more-history" hidden>Show older requests</button>
+          <div class="history-actions">
+            <button type="button" id="export-history" class="button secondary">Export JSON</button>
+            <button type="button" class="button danger" id="delete-history">Delete history</button>
+          </div>
+          <p id="history-status" role="status" hidden></p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="action-dialog" aria-labelledby="dialog-heading" aria-describedby="dialog-copy">
+    <form id="dialog-form" method="dialog">
+      <h2 id="dialog-heading"></h2>
+      <p id="dialog-copy"></p>
+      <label class="check-line" id="dialog-confirm-field" for="dialog-confirm" hidden>
+        <input type="checkbox" id="dialog-confirm">
+        <span id="dialog-confirm-label"></span>
+      </label>
+      <div class="dialog-actions">
+        <button class="button secondary" type="button" id="dialog-cancel">Go back</button>
+        <button class="button primary" type="submit" id="dialog-action"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

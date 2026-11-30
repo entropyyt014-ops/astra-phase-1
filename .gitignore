@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+.venv/
+*.sqlite3
+*.sqlite3-*
+*.lock
+*.apk
+.gradle/
+local.properties
+build/

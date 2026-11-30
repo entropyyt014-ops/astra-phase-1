@@ -1,0 +1,5 @@
+{
+  "title": "Synthetic Python 3.14 release notes",
+  "excerpt": "This demonstration excerpt is synthetic. It describes Python 3.14 moving the free-threaded build past its experimental designation. Traditional builds with the Global Interpreter Lock (GIL) remain the default. An optional free-threaded build can run with the GIL disabled.",
+  "answer": "In this synthetic example, Python 3.14 makes the optional free-threaded build officially supported. The traditional build with the Global Interpreter Lock remains the default. [S1]"
+}
